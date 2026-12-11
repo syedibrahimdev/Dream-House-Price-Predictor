@@ -5,7 +5,9 @@ from sklearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
+import argparse
 import joblib
+import logging
 import sys
 import os
 
@@ -52,7 +54,17 @@ model = Pipeline(steps=[
     ))
 ])
 
-print("Training Final Model...")
+# Trains on ALL rows (no hold-out), so its accuracy can't be measured from this
+# data. It writes to a separate file by default so it never silently replaces
+# models/model.joblib, the model whose test metrics are reported in the README.
+DEFAULT_OUTPUT = os.path.join(current_dir, '..', 'models', 'model_full_data.joblib')
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+parser = argparse.ArgumentParser(description="Train the final XGBoost pipeline on all rows.")
+parser.add_argument("--output", default=DEFAULT_OUTPUT, help="where to save the fitted pipeline")
+args = parser.parse_args()
+
+logging.info("Training on all %d rows (no hold-out)...", len(X))
 model.fit(X, y)
-joblib.dump(model, 'models/model.joblib')
-print("Model saved using Modular Code!")
+joblib.dump(model, args.output)
+logging.info("Saved to %s", os.path.abspath(args.output))
